@@ -92,6 +92,14 @@ namespace ClientMVC.Services
             return await GetODataListAsync<BudgetDto>($"api/personal/budgets{query}");
         }
 
+        public Task<BudgetLookupDto?> LookupBudgetForExpenseAsync(
+            int categoryId, int walletId, int month, int year, decimal? amount = null)
+        {
+            var amountQs = amount.HasValue ? $"&amount={amount.Value}" : "";
+            return GetAsync<BudgetLookupDto>(
+                $"api/personal/budgets/lookup?categoryId={categoryId}&walletId={walletId}&month={month}&year={year}{amountQs}");
+        }
+
         public async Task<(bool Ok, BudgetDto? Data, string? Error)> CreateBudgetAsync(BudgetFormModel model)
         {
             var response = await _http.PostAsJsonAsync("api/personal/budgets", new
@@ -198,7 +206,8 @@ namespace ClientMVC.Services
             amount = model.Amount,
             expenseDate = model.ExpenseDate,
             categoryId = model.CategoryId,
-            walletId = model.WalletId
+            walletId = model.WalletId,
+            budgetDetailId = model.BudgetDetailId
         };
 
         private async Task<T?> GetAsync<T>(string url) where T : class

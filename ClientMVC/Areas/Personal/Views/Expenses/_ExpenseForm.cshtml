@@ -1,0 +1,115 @@
+@model ExpenseFormModel
+@{
+    var isEdit = Model.Id.HasValue;
+    var formAction = isEdit ? "Edit" : "Create";
+}
+
+<div class="row g-4 expense-form-layout">
+    <div class="col-lg-7">
+        <form asp-action="@formAction" asp-route-id="@(isEdit ? Model.Id : null)" method="post"
+              class="card shadow-sm p-4 personal-form-card h-100" id="expenseForm">
+            @Html.AntiForgeryToken()
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="Id" />
+            }
+            <input type="hidden" asp-for="BudgetDetailId" id="BudgetDetailId" />
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" class="form-control" id="Amount" />
+                    <span asp-validation-for="Amount" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ExpenseDate" class="form-label"></label>
+                    <input asp-for="ExpenseDate" class="form-control" type="date" id="ExpenseDate" />
+                    <span asp-validation-for="ExpenseDate" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="CategoryId" class="form-label"></label>
+                <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select" id="CategoryId"></select>
+                <span asp-validation-for="CategoryId" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="WalletId" class="form-label"></label>
+                <select asp-for="WalletId" asp-items="ViewBag.Wallets" class="form-select" id="WalletId"></select>
+                <span asp-validation-for="WalletId" class="text-danger"></span>
+                <div class="form-text">Số tiền sẽ trừ từ ví. Ví không được phép âm.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnSubmitExpense">Lưu</button>
+                <a asp-action="Calendar" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm expense-budget-panel h-100" id="budgetPanel">
+            <div class="card-body">
+                <h5 class="expense-budget-panel-title mb-1">Ngân sách tháng <span id="budgetMonthLabel">—</span></h5>
+                <p class="text-muted small mb-3">Chọn danh mục, ví và ngày chi để xem budget liên quan.</p>
+
+                <div id="budgetPanelLoading" class="text-muted small d-none">Đang tải...</div>
+                <div id="budgetPanelEmpty" class="empty-state small">Chưa chọn đủ thông tin.</div>
+
+                <div id="budgetPanelContent" class="d-none">
+                    <div class="expense-budget-ref mb-3">
+                        <span class="text-muted small">Budget tham chiếu</span>
+                        <strong id="budgetName" class="d-block"></strong>
+                        <input type="hidden" id="budgetRefId" />
+                    </div>
+
+                    <div class="expense-wallet-box mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">Ví</span>
+                            <strong id="walletName"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <span class="text-muted small">Số dư hiện tại</span>
+                            <strong id="walletBalance" class="text-primary"></strong>
+                        </div>
+                    </div>
+
+                    <div class="personal-progress mb-2" style="height:8px">
+                        <div class="progress-bar bg-success" id="budgetProgressBar" style="width:0%"></div>
+                    </div>
+
+                    <div class="expense-budget-stats small mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span>Hạn mức hiệu lực</span>
+                            <span id="effectiveLimit"></span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Đã chi</span>
+                            <span id="spentAmount"></span>
+                        </div>
+                        <div class="d-flex justify-content-between fw-semibold">
+                            <span>Còn lại (sau khoản này)</span>
+                            <span id="remainingAmount"></span>
+                        </div>
+                    </div>
+
+                    <div id="budgetWarnings"></div>
+                </div>
+
+                <hr class="my-3" />
+
+                <h6 class="small text-muted text-uppercase mb-2">Tất cả budget tháng này</h6>
+                <div id="monthBudgetList" class="expense-month-budget-list small">
+                    <p class="text-muted mb-0">—</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

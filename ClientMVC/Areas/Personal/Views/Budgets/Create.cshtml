@@ -15,9 +15,15 @@
     </div>
     <div class="mb-3">
         <label asp-for="WalletId" class="form-label"></label>
-        <select asp-for="WalletId" asp-items="ViewBag.Wallets" class="form-select"></select>
+        <select asp-for="WalletId" asp-items="ViewBag.Wallets" class="form-select" id="WalletId"></select>
         <span asp-validation-for="WalletId" class="text-danger"></span>
-        <div class="form-text">Ví dùng để theo dõi chi tiêu trong kế hoạch này. Tạo budget không trừ số dư ví.</div>
+        <div class="form-text">Hạn mức budget không được vượt quá số dư ví. Tạo budget không trừ số dư ví.</div>
+        <div id="walletBalanceHint" class="small mt-2 text-primary d-none">
+            Số dư ví: <strong id="walletBalanceValue"></strong>
+        </div>
+        <div id="walletLimitWarning" class="alert alert-danger py-2 px-3 small mt-2 d-none">
+            Số dư ví không đủ cho hạn mức này. Ví không được phép âm.
+        </div>
     </div>
     <div class="row">
         <div class="col-6 mb-3">
@@ -33,7 +39,7 @@
     </div>
     <div class="mb-3">
         <label asp-for="LimitAmount" class="form-label"></label>
-        <input asp-for="LimitAmount" class="form-control" />
+        <input asp-for="LimitAmount" class="form-control" id="LimitAmount" />
         <span asp-validation-for="LimitAmount" class="text-danger"></span>
     </div>
     <div class="mb-3">
@@ -41,9 +47,40 @@
         <input asp-for="Name" class="form-control" placeholder="Tùy chọn" />
         <span asp-validation-for="Name" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-primary">Tạo</button>
+    <button type="submit" class="btn btn-primary" id="btnCreateBudget">Tạo</button>
 </form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        const walletBalances = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.WalletBalances ?? new Dictionary<int, decimal>()));
+        const walletSel = document.getElementById('WalletId');
+        const limitInput = document.getElementById('LimitAmount');
+        const hint = document.getElementById('walletBalanceHint');
+        const balanceVal = document.getElementById('walletBalanceValue');
+        const warning = document.getElementById('walletLimitWarning');
+        const submitBtn = document.getElementById('btnCreateBudget');
+        const fmt = n => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
+
+        function checkWallet() {
+            const wid = parseInt(walletSel.value);
+            const balance = walletBalances[wid] ?? walletBalances[String(wid)];
+            const limit = parseFloat(limitInput.value);
+            if (!wid || balance === undefined) {
+                hint.classList.add('d-none');
+                warning.classList.add('d-none');
+                submitBtn.disabled = false;
+                return;
+            }
+            hint.classList.remove('d-none');
+            balanceVal.textContent = fmt(balance);
+            const insufficient = !isNaN(limit) && limit > balance;
+            warning.classList.toggle('d-none', !insufficient);
+            submitBtn.disabled = insufficient;
+        }
+
+        walletSel.addEventListener('change', checkWallet);
+        limitInput.addEventListener('input', checkWallet);
+        checkWallet();
+    </script>
 }

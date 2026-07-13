@@ -319,6 +319,45 @@ body.personal-app .personal-form-xs { max-width: 400px; }
 body.personal-app .personal-form-sm { max-width: 480px; }
 body.personal-app .personal-form-md { max-width: 600px; }
 body.personal-app .personal-form-lg { max-width: 720px; }
+body.personal-app .personal-form-xl { max-width: 960px; }
+
+body.personal-app .expense-form-layout {
+    max-width: 1100px;
+}
+
+body.personal-app .expense-budget-panel {
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #fff 0%, var(--gray-50) 100%);
+}
+
+body.personal-app .expense-budget-panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gray-800);
+}
+
+body.personal-app .expense-wallet-box {
+    background: var(--blue-50);
+    border: 1px solid var(--blue-100);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+
+body.personal-app .expense-month-budget-list {
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+body.personal-app .expense-month-budget-item {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--gray-200);
+}
+
+body.personal-app .expense-month-budget-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
 
 body.personal-app .personal-form-card .form-label {
     font-weight: 600;

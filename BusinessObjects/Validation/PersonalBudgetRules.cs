@@ -31,5 +31,16 @@ namespace BusinessObjects.Validation
 
         public static (int Month, int Year) PreviousMonth(int month, int year) =>
             month == 1 ? (12, year - 1) : (month - 1, year);
+
+        public static (bool Ok, string? Error) ValidateWalletForLimit(decimal walletBalance, decimal limitAmount)
+        {
+            if (limitAmount <= 0)
+                return (false, "Hạn mức phải lớn hơn 0.");
+
+            if (walletBalance < limitAmount)
+                return (false, $"Số dư ví không đủ để đặt hạn mức {limitAmount:N0}. Hiện có {walletBalance:N0}.");
+
+            return (true, null);
+        }
     }
 }

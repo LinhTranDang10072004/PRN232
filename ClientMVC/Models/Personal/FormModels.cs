@@ -134,6 +134,8 @@ namespace ClientMVC.Models.Personal
         [Display(Name = "Ví")]
         public int WalletId { get; set; }
 
+        public int? BudgetDetailId { get; set; }
+
         public string? ErrorMessage { get; set; }
     }
 }

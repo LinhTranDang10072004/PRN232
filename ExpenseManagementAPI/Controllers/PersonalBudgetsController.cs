@@ -21,6 +21,16 @@ namespace ExpenseManagementAPI.Controllers
         public IActionResult Get([FromQuery] int? month, [FromQuery] int? year) =>
             Ok(_service.GetForUser(User.GetUserId(), month, year));
 
+        [HttpGet("lookup")]
+        public async Task<IActionResult> Lookup(
+            [FromQuery] int categoryId,
+            [FromQuery] int walletId,
+            [FromQuery] int month,
+            [FromQuery] int year,
+            [FromQuery] decimal? amount = null) =>
+            Ok(await _service.LookupForExpenseAsync(
+                User.GetUserId(), categoryId, walletId, month, year, amount));
+
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {

@@ -1,6 +1,6 @@
 @model ExpenseFormModel
 @{
-    ViewData["Title"] = Model.Id.HasValue ? "Sửa chi tiêu" : "Thêm chi tiêu";
+    ViewData["Title"] = "Thêm chi tiêu";
 }
 
 <div class="page-header">
@@ -12,51 +12,13 @@
     <div class="alert alert-danger">@Model.ErrorMessage</div>
 }
 
-<form asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" method="post" class="card shadow-sm p-4 personal-form-card personal-form-md">
-    @Html.AntiForgeryToken()
-    @if (Model.Id.HasValue)
-    {
-        <input type="hidden" asp-for="Id" />
-    }
-
-    <div class="mb-3">
-        <label asp-for="Title" class="form-label"></label>
-        <input asp-for="Title" class="form-control" />
-        <span asp-validation-for="Title" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Description" class="form-label"></label>
-        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
-    </div>
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label asp-for="Amount" class="form-label"></label>
-            <input asp-for="Amount" class="form-control" />
-            <span asp-validation-for="Amount" class="text-danger"></span>
-        </div>
-        <div class="col-md-6 mb-3">
-            <label asp-for="ExpenseDate" class="form-label"></label>
-            <input asp-for="ExpenseDate" class="form-control" type="date" />
-            <span asp-validation-for="ExpenseDate" class="text-danger"></span>
-        </div>
-    </div>
-    <div class="mb-3">
-        <label asp-for="CategoryId" class="form-label"></label>
-        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"></select>
-        <span asp-validation-for="CategoryId" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="WalletId" class="form-label"></label>
-        <select asp-for="WalletId" asp-items="ViewBag.Wallets" class="form-select"></select>
-        <span asp-validation-for="WalletId" class="text-danger"></span>
-        <div class="form-text">Số tiền sẽ trừ từ ví và đồng thời tính vào hạn mức budget (nếu có).</div>
-    </div>
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Lưu</button>
-        <a asp-action="Calendar" class="btn btn-outline-secondary">Hủy</a>
-    </div>
-</form>
+<partial name="_ExpenseForm" model="Model" />
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('budgetPanel').dataset.lookupUrl = '@Url.Action("LookupBudget")';
+        document.getElementById('budgetPanel').dataset.monthBudgetsUrl = '@Url.Action("MonthBudgets")';
+    </script>
+    <script src="~/js/expense-budget-panel.js" asp-append-version="true"></script>
 }

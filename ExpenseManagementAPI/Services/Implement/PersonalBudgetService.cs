@@ -76,6 +76,11 @@ namespace ExpenseManagementAPI.Services.Implement
             if (wallet == null || wallet.Status == "Inactive")
                 return (false, null, "Ví không hợp lệ.");
 
+            var (walletOk, walletError) = PersonalBudgetRules.ValidateWalletForLimit(
+                wallet.Balance, request.LimitAmount);
+            if (!walletOk)
+                return (false, null, walletError);
+
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
@@ -159,6 +164,84 @@ namespace ExpenseManagementAPI.Services.Implement
             prevDetail.UpdatedAt = DateTime.UtcNow;
             await _budgetRepository.UpdateDetailAsync(prevDetail);
             return unforwarded;
+        }
+
+        public async Task<BudgetLookupResponse> LookupForExpenseAsync(
+            int userId, int categoryId, int walletId, int month, int year, decimal? amount = null)
+        {
+            var wallet = await _walletRepository.GetByIdForUserAsync(userId, walletId);
+            if (wallet == null || wallet.Status == "Inactive")
+            {
+                return new BudgetLookupResponse
+                {
+                    Found = false,
+                    Message = "Ví không hợp lệ.",
+                    Month = month,
+                    Year = year,
+                    WalletId = walletId
+                };
+            }
+
+            var budget = await _budgetRepository.FindForMonthAndWalletAsync(
+                userId, categoryId, walletId, month, year);
+            if (budget == null)
+            {
+                return new BudgetLookupResponse
+                {
+                    Found = false,
+                    Message = "Chưa có budget cho danh mục, ví và tháng này.",
+                    Month = month,
+                    Year = year,
+                    WalletId = walletId,
+                    WalletName = wallet.Name,
+                    WalletBalance = wallet.Balance,
+                    WalletLessThanRemaining = amount > 0 && wallet.Balance < amount
+                };
+            }
+
+            var detail = budget.Details.FirstOrDefault();
+            if (detail == null)
+            {
+                return new BudgetLookupResponse
+                {
+                    Found = false,
+                    Message = "Budget chưa có chi tiết hạn mức.",
+                    Month = month,
+                    Year = year,
+                    WalletId = walletId,
+                    WalletName = wallet.Name,
+                    WalletBalance = wallet.Balance
+                };
+            }
+
+            var limit = detail.LimitAmount;
+            var carryOver = detail.CarryOverDebt;
+            var spent = detail.CurrentAmount;
+            var effective = PersonalBudgetRules.EffectiveLimit(limit, carryOver);
+            var remaining = PersonalBudgetRules.Remaining(limit, carryOver, spent);
+            var expenseAmount = amount ?? 0;
+            var projectedRemaining = remaining - expenseAmount;
+
+            return new BudgetLookupResponse
+            {
+                Found = true,
+                BudgetId = budget.Id,
+                BudgetDetailId = detail.Id,
+                BudgetName = budget.Name,
+                Month = month,
+                Year = year,
+                LimitAmount = limit,
+                CarryOverDebt = carryOver,
+                EffectiveLimit = effective,
+                SpentAmount = spent,
+                RemainingAmount = projectedRemaining,
+                IsExceeded = projectedRemaining < 0,
+                WalletId = walletId,
+                WalletName = wallet.Name,
+                WalletBalance = wallet.Balance,
+                BudgetRemainingNegative = projectedRemaining < 0,
+                WalletLessThanRemaining = expenseAmount > 0 && wallet.Balance < expenseAmount
+            };
         }
 
         internal static BudgetResponse MapBudget(Budget b)

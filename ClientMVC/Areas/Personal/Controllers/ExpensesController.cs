@@ -42,6 +42,39 @@ namespace ClientMVC.Areas.Personal.Controllers
             });
         }
 
+        [HttpGet]
+        public async Task<IActionResult> LookupBudget(
+            int categoryId, int walletId, int month, int year, decimal? amount)
+        {
+            var result = await _api.LookupBudgetForExpenseAsync(
+                categoryId, walletId, month, year, amount);
+            return Json(result ?? new BudgetLookupDto
+            {
+                Found = false,
+                Message = "Không thể tra cứu budget.",
+                Month = month,
+                Year = year,
+                WalletId = walletId
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> MonthBudgets(int month, int year)
+        {
+            var budgets = await _api.GetBudgetsAsync(month, year);
+            return Json(budgets.Select(b => new
+            {
+                b.Id,
+                b.Name,
+                b.CategoryName,
+                b.LimitAmount,
+                b.CarryOverDebt,
+                b.SpentAmount,
+                b.RemainingAmount,
+                b.IsExceeded
+            }));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ExpenseFormModel model)
@@ -86,7 +119,8 @@ namespace ClientMVC.Areas.Personal.Controllers
                 Amount = expense.Amount,
                 ExpenseDate = expense.ExpenseDate?.Date ?? DateTime.Today,
                 CategoryId = expense.CategoryId ?? 0,
-                WalletId = expense.WalletId ?? 0
+                WalletId = expense.WalletId ?? 0,
+                BudgetDetailId = expense.BudgetDetailId
             });
         }
 
@@ -142,8 +176,13 @@ namespace ClientMVC.Areas.Personal.Controllers
                 "Id", "Name");
 
             ViewBag.Wallets = new SelectList(
-                wallets.Where(w => w.Status != "Inactive"),
-                "Id", "Name");
+                wallets.Where(w => w.Status != "Inactive")
+                    .Select(w => new { w.Id, Text = $"{w.Name} ({w.Balance:N0} đ)" }),
+                "Id", "Text");
+
+            ViewBag.WalletBalances = wallets
+                .Where(w => w.Status != "Inactive")
+                .ToDictionary(w => w.Id, w => w.Balance);
         }
 
         private async Task LoadFilterLookupsAsync()

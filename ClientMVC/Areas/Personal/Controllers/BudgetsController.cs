@@ -91,9 +91,11 @@ namespace ClientMVC.Areas.Personal.Controllers
         private async Task LoadWalletsAsync()
         {
             var wallets = await _api.GetWalletsAsync();
+            var active = wallets.Where(w => w.Status != "Inactive").ToList();
             ViewBag.Wallets = new SelectList(
-                wallets.Where(w => w.Status != "Inactive"),
-                "Id", "Name");
+                active.Select(w => new { w.Id, Text = $"{w.Name} ({w.Balance:N0} đ)" }),
+                "Id", "Text");
+            ViewBag.WalletBalances = active.ToDictionary(w => w.Id, w => w.Balance);
         }
     }
 }

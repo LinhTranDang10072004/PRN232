@@ -20,6 +20,8 @@ namespace ClientMVC.Services
         Task<(bool Ok, string? Error)> DeactivateCategoryAsync(int id);
 
         Task<List<BudgetDto>> GetBudgetsAsync(int? month = null, int? year = null);
+        Task<BudgetLookupDto?> LookupBudgetForExpenseAsync(
+            int categoryId, int walletId, int month, int year, decimal? amount = null);
         Task<(bool Ok, BudgetDto? Data, string? Error)> CreateBudgetAsync(BudgetFormModel model);
         Task<(bool Ok, BudgetDto? Data, string? Error)> UpdateBudgetLimitAsync(int id, decimal limitAmount);
 

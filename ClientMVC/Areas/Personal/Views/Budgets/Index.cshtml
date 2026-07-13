@@ -24,7 +24,7 @@
         <div class="card shadow-sm budget-card h-100">
             <div class="card-body">
                 <h5>@b.Name</h5>
-                <p class="text-muted small mb-2">@b.CategoryName</p>
+                <p class="text-muted small mb-2">@b.CategoryName · Tháng @b.Month/@b.Year</p>
                 @if (b.CarryOverDebt > 0)
                 {
                     <p class="small text-warning mb-2">Nợ chuyển từ tháng trước: @b.CarryOverDebt.ToString("N0")</p>
