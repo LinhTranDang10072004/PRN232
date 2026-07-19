@@ -31,9 +31,11 @@ namespace ClientMVC.Services
         Task<(bool Ok, ExpenseDto? Data, string? Error)> CreateExpenseAsync(ExpenseFormModel model);
         Task<(bool Ok, ExpenseDto? Data, string? Error)> UpdateExpenseAsync(int id, ExpenseFormModel model);
         Task<(bool Ok, string? Error)> DeleteExpenseAsync(int id);
+        Task<(bool Ok, ReceiptOcrDto? Data, string? Error)> ScanReceiptAsync(IFormFile file);
 
         Task<MonthlySummaryDto?> GetMonthlySummaryAsync(int month, int year);
         Task<List<CategoryReportDto>> GetCategoryReportAsync(int month, int year);
+        Task<List<WalletReportDto>> GetWalletReportAsync(int month, int year);
         Task<List<BudgetStatusDto>> GetBudgetStatusAsync(int month, int year);
         Task<YearlyReportDto?> GetYearlyReportAsync(int year);
 

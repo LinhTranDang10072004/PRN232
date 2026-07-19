@@ -1,46 +1,163 @@
 @model DashboardViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Tổng quan";
     var summary = Model.Summary;
+    var month = summary?.Month ?? DateTime.Today.Month;
+    var year = summary?.Year ?? DateTime.Today.Year;
+    var totalSpent = summary?.TotalSpent ?? 0;
+    var expenseCount = summary?.ExpenseCount ?? 0;
+    var budgetExceeded = Model.Budgets.Count(b => b.IsExceeded);
+    var avgPerExpense = expenseCount > 0 ? totalSpent / expenseCount : 0;
+
+    var catLabels = Model.Categories.Select(c => c.CategoryName).ToList();
+    var catValues = Model.Categories.Select(c => c.TotalSpent).ToList();
+    var walletLabels = Model.Wallets.Select(w => w.WalletName).ToList();
+    var walletValues = Model.Wallets.Select(w => w.TotalSpent).ToList();
+    var trendLabels = Model.MonthlyTrend.Select(t => t.Label).ToList();
+    var trendValues = Model.MonthlyTrend.Select(t => t.TotalSpent).ToList();
+    var budgetLabels = Model.Budgets.Select(b => b.BudgetName).ToList();
+    var budgetSpent = Model.Budgets.Select(b => b.SpentAmount).ToList();
+    var budgetLimits = Model.Budgets.Select(b => Math.Max(0, b.LimitAmount - b.CarryOverDebt)).ToList();
+
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 }
 
-<div class="page-header">
+<div class="page-header dash-header">
     <div>
-        <h2 class="page-title">Tổng quan tháng @(summary?.Month ?? DateTime.Today.Month)/@(summary?.Year ?? DateTime.Today.Year)</h2>
-        <p class="page-subtitle">Theo dõi chi tiêu và budget của bạn</p>
+        <h2 class="page-title">Tổng quan tháng @month/@year</h2>
+        <p class="page-subtitle">Biểu đồ chi tiêu · ngân sách · xu hướng gần đây</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" asp-controller="Expenses" class="btn btn-primary btn-sm">+ Thêm chi tiêu</a>
+        <a asp-action="Index" asp-controller="Reports" class="btn btn-outline-primary btn-sm">Báo cáo chi tiết</a>
     </div>
 </div>
 
-<div class="row g-3 stats-row">
-    <div class="col-md-4">
-        <div class="card stat-card shadow-sm">
+<div class="row g-3 stats-row dash-stats">
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat-card dash-stat-spend">
+            <div class="dash-stat-icon">💸</div>
+            <div class="dash-stat-label">Tổng chi tiêu</div>
+            <div class="dash-stat-value">@totalSpent.ToString("N0") <span>đ</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat-card dash-stat-count">
+            <div class="dash-stat-icon">🧾</div>
+            <div class="dash-stat-label">Số khoản chi</div>
+            <div class="dash-stat-value">@expenseCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat-card dash-stat-avg">
+            <div class="dash-stat-icon">📊</div>
+            <div class="dash-stat-label">Trung bình / khoản</div>
+            <div class="dash-stat-value">@avgPerExpense.ToString("N0") <span>đ</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat-card @(budgetExceeded > 0 ? "dash-stat-warn" : "dash-stat-ok")">
+            <div class="dash-stat-icon">@(budgetExceeded > 0 ? "⚠️" : "✅")</div>
+            <div class="dash-stat-label">Budget vượt hạn</div>
+            <div class="dash-stat-value">@budgetExceeded <span>/ @Model.Budgets.Count</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="quick-actions mb-3">
+    <a asp-action="Calendar" asp-controller="Expenses" class="btn btn-outline-primary btn-sm">📅 Lịch chi tiêu</a>
+    <a asp-action="Index" asp-controller="Budgets" class="btn btn-outline-secondary btn-sm">🎯 Budget</a>
+    <a asp-action="Index" asp-controller="Wallets" class="btn btn-outline-secondary btn-sm">👛 Ví</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Chi tiêu theo danh mục</h5>
+                    <p class="chart-card-sub">Tỷ trọng tháng này</p>
+                </div>
+            </div>
             <div class="card-body">
-                <div class="text-muted small">Tổng chi tiêu</div>
-                <div class="fs-3 fw-bold text-danger">@((summary?.TotalSpent ?? 0).ToString("N0")) đ</div>
+                @if (!Model.Categories.Any())
+                {
+                    <p class="empty-state mb-0">Chưa có chi tiêu để vẽ biểu đồ.</p>
+                }
+                else
+                {
+                    <div class="chart-canvas-wrap chart-donut-wrap">
+                        <canvas id="dashCategoryDonut"></canvas>
+                    </div>
+                    <div id="dashCategoryLegend" class="chart-legend mt-3"></div>
+                }
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card stat-card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Số khoản chi</div>
-                <div class="fs-3 fw-bold">@(summary?.ExpenseCount ?? 0)</div>
+    <div class="col-lg-7">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Xu hướng 6 tháng</h5>
+                    <p class="chart-card-sub">Tổng chi theo tháng</p>
+                </div>
             </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card stat-card shadow-sm">
             <div class="card-body">
-                <div class="text-muted small">Thông báo chưa đọc</div>
-                <div class="fs-3 fw-bold">@Model.UnreadNotifications</div>
+                <div class="chart-canvas-wrap chart-line-wrap">
+                    <canvas id="dashTrendLine"></canvas>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="quick-actions">
-    <a asp-action="Calendar" asp-controller="Expenses" class="btn btn-primary">📅 Mở lịch chi tiêu</a>
-    <a asp-action="Create" asp-controller="Expenses" class="btn btn-outline-primary">+ Thêm chi tiêu</a>
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Chi theo ví</h5>
+                    <p class="chart-card-sub">Phân bổ nguồn tiền</p>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!Model.Wallets.Any())
+                {
+                    <p class="empty-state mb-0">Chưa có dữ liệu ví.</p>
+                }
+                else
+                {
+                    <div class="chart-canvas-wrap chart-donut-wrap">
+                        <canvas id="dashWalletDonut"></canvas>
+                    </div>
+                    <div id="dashWalletLegend" class="chart-legend mt-3"></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Budget: đã chi vs hạn mức</h5>
+                    <p class="chart-card-sub">So sánh từng kế hoạch tháng</p>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!Model.Budgets.Any())
+                {
+                    <p class="empty-state mb-0">Chưa có budget tháng này. <a asp-controller="Budgets" asp-action="Create">Tạo budget</a></p>
+                }
+                else
+                {
+                    <div class="chart-canvas-wrap chart-bar-wrap">
+                        <canvas id="dashBudgetBars"></canvas>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-3">
@@ -48,42 +165,43 @@
         <div class="card shadow-sm budget-usage-card">
             <div class="card-body">
                 @{
-                    ViewBag.Month = summary?.Month ?? DateTime.Today.Month;
-                    ViewBag.Year = summary?.Year ?? DateTime.Today.Year;
+                    ViewBag.Month = month;
+                    ViewBag.Year = year;
                     ViewBag.ShowBudgetUsageTitle = true;
                 }
                 <partial name="_BudgetUsageReport" model="Model.Budgets" />
-                @if (Model.Budgets.Any())
-                {
-                    <div class="mt-3">
-                        <a asp-area="Personal" asp-controller="Reports" asp-action="Index" class="btn btn-sm btn-outline-primary">Xem báo cáo chi tiết →</a>
-                        <a asp-area="Personal" asp-controller="Budgets" asp-action="Index" class="btn btn-sm btn-outline-secondary">Quản lý budget</a>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-header">Top danh mục</div>
-            <div class="card-body p-0">
-                @if (!Model.TopCategories.Any())
-                {
-                    <p class="empty-state mb-0">Chưa có dữ liệu.</p>
-                }
-                else
-                {
-                    <ul class="list-group list-group-flush">
-                        @foreach (var c in Model.TopCategories)
-                        {
-                            <li class="list-group-item d-flex justify-content-between">
-                                <span>@c.CategoryName</span>
-                                <strong>@c.TotalSpent.ToString("N0") đ</strong>
-                            </li>
-                        }
-                    </ul>
-                }
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/personal-charts.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const catLabels = @Html.Raw(JsonSerializer.Serialize(catLabels, jsonOpts));
+            const catValues = @Html.Raw(JsonSerializer.Serialize(catValues, jsonOpts));
+            const walletLabels = @Html.Raw(JsonSerializer.Serialize(walletLabels, jsonOpts));
+            const walletValues = @Html.Raw(JsonSerializer.Serialize(walletValues, jsonOpts));
+            const trendLabels = @Html.Raw(JsonSerializer.Serialize(trendLabels, jsonOpts));
+            const trendValues = @Html.Raw(JsonSerializer.Serialize(trendValues, jsonOpts));
+            const budgetLabels = @Html.Raw(JsonSerializer.Serialize(budgetLabels, jsonOpts));
+            const budgetSpent = @Html.Raw(JsonSerializer.Serialize(budgetSpent, jsonOpts));
+            const budgetLimits = @Html.Raw(JsonSerializer.Serialize(budgetLimits, jsonOpts));
+
+            if (catLabels.length) {
+                FinanceCharts.createDonut('dashCategoryDonut', catLabels, catValues);
+                FinanceCharts.renderLegend('dashCategoryLegend', catLabels, catValues);
+            }
+            if (walletLabels.length) {
+                FinanceCharts.createDonut('dashWalletDonut', walletLabels, walletValues);
+                FinanceCharts.renderLegend('dashWalletLegend', walletLabels, walletValues);
+            }
+            FinanceCharts.createTrend('dashTrendLine', trendLabels, trendValues);
+            if (budgetLabels.length) {
+                FinanceCharts.createBudgetCompare('dashBudgetBars', budgetLabels, budgetSpent, budgetLimits);
+            }
+        })();
+    </script>
+}

@@ -153,11 +153,33 @@ namespace ClientMVC.Services
         public Task<(bool Ok, string? Error)> DeleteExpenseAsync(int id) =>
             DeleteAsync($"api/personal/expenses/{id}");
 
+        public async Task<(bool Ok, ReceiptOcrDto? Data, string? Error)> ScanReceiptAsync(IFormFile file)
+        {
+            await using var stream = file.OpenReadStream();
+            using var content = new MultipartFormDataContent();
+            using var streamContent = new StreamContent(stream);
+            if (!string.IsNullOrWhiteSpace(file.ContentType))
+                streamContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(file.ContentType);
+            content.Add(streamContent, "file", file.FileName);
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/personal/expenses/scan-receipt")
+            {
+                Content = content
+            };
+            // OCR có thể chậm hơn JSON thông thường
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            var response = await _http.SendAsync(request, cts.Token);
+            return await ParseDataAsync<ReceiptOcrDto>(response);
+        }
+
         public Task<MonthlySummaryDto?> GetMonthlySummaryAsync(int month, int year) =>
             GetAsync<MonthlySummaryDto>($"api/personal/reports/monthly?month={month}&year={year}");
 
         public Task<List<CategoryReportDto>> GetCategoryReportAsync(int month, int year) =>
             GetListAsync<CategoryReportDto>($"api/personal/reports/by-category?month={month}&year={year}");
+
+        public Task<List<WalletReportDto>> GetWalletReportAsync(int month, int year) =>
+            GetListAsync<WalletReportDto>($"api/personal/reports/by-wallet?month={month}&year={year}");
 
         public Task<List<BudgetStatusDto>> GetBudgetStatusAsync(int month, int year) =>
             GetListAsync<BudgetStatusDto>($"api/personal/reports/budget-status?month={month}&year={year}");

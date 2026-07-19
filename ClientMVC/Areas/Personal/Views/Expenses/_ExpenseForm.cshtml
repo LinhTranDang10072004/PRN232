@@ -6,8 +6,40 @@
 
 <div class="row g-4 expense-form-layout">
     <div class="col-lg-7">
+        <div class="card shadow-sm expense-ocr-panel mb-3" id="receiptOcrPanel"
+             data-scan-url="@Url.Action("ScanReceipt", "Expenses", new { area = "Personal" })">
+            <div class="card-body">
+                <div class="mb-2">
+                    <h5 class="expense-ocr-title mb-1">Quét hóa đơn (AI OCR)</h5>
+                    <p class="text-muted small mb-0">Chụp hoặc tải ảnh biên lai — hệ thống tự điền tiêu đề, số tiền, ngày.</p>
+                </div>
+
+                <div class="expense-ocr-dropzone" id="ocrDropzone">
+                    <input type="file" id="ocrFileInput" accept="image/*" capture="environment" class="d-none" />
+                    <div class="expense-ocr-preview-wrap d-none" id="ocrPreviewWrap">
+                        <img id="ocrPreview" alt="Xem trước hóa đơn" />
+                        <button type="button" class="btn btn-sm btn-light expense-ocr-clear" id="ocrClearBtn" title="Xóa ảnh">✕</button>
+                    </div>
+                    <div class="expense-ocr-placeholder" id="ocrPlaceholder">
+                        <div class="expense-ocr-icon">📷</div>
+                        <p class="mb-1 fw-semibold">Kéo thả ảnh vào đây</p>
+                        <p class="text-muted small mb-0">hoặc chọn từ máy / camera</p>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="ocrPickBtn">Chọn ảnh</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="ocrCameraBtn">Mở camera</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="ocrScanBtn" disabled>Quét hóa đơn</button>
+                </div>
+
+                <div id="ocrStatus" class="small mt-2 d-none"></div>
+                <div id="ocrRawHint" class="expense-ocr-raw small text-muted mt-2 d-none"></div>
+            </div>
+        </div>
+
         <form asp-action="@formAction" asp-route-id="@(isEdit ? Model.Id : null)" method="post"
-              class="card shadow-sm p-4 personal-form-card h-100" id="expenseForm">
+              class="card shadow-sm p-4 personal-form-card" id="expenseForm">
             @Html.AntiForgeryToken()
             @if (isEdit)
             {
@@ -17,12 +49,12 @@
 
             <div class="mb-3">
                 <label asp-for="Title" class="form-label"></label>
-                <input asp-for="Title" class="form-control" />
+                <input asp-for="Title" class="form-control" id="Title" />
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
             <div class="mb-3">
                 <label asp-for="Description" class="form-label"></label>
-                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                <textarea asp-for="Description" class="form-control" rows="2" id="Description"></textarea>
             </div>
             <div class="row">
                 <div class="col-md-6 mb-3">
@@ -40,6 +72,7 @@
                 <label asp-for="CategoryId" class="form-label"></label>
                 <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select" id="CategoryId"></select>
                 <span asp-validation-for="CategoryId" class="text-danger"></span>
+                <div class="form-text" id="ocrCategoryHint"></div>
             </div>
             <div class="mb-3">
                 <label asp-for="WalletId" class="form-label"></label>
@@ -109,6 +142,26 @@
                 <div id="monthBudgetList" class="expense-month-budget-list small">
                     <p class="text-muted mb-0">—</p>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ocrCameraModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chụp hóa đơn</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body text-center">
+                <video id="ocrCameraVideo" autoplay playsinline class="expense-ocr-video"></video>
+                <canvas id="ocrCameraCanvas" class="d-none"></canvas>
+                <p class="text-muted small mt-2 mb-0" id="ocrCameraHint">Cho phép trình duyệt dùng camera.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" id="ocrCaptureBtn">Chụp</button>
             </div>
         </div>
     </div>

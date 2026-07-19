@@ -1,44 +1,193 @@
 @using ClientMVC.Models.Personal
+@using System.Text.Json
 @{
     ViewData["Title"] = "Báo cáo";
     var month = (int)ViewBag.Month;
     var year = (int)ViewBag.Year;
     var summary = ViewBag.Summary as MonthlySummaryDto;
     var byCategory = ViewBag.ByCategory as List<CategoryReportDto> ?? new();
+    var byWallet = ViewBag.ByWallet as List<WalletReportDto> ?? new();
     var budgetStatus = ViewBag.BudgetStatus as List<BudgetStatusDto> ?? new();
     var yearly = ViewBag.Yearly as YearlyReportDto;
+    var trend = ViewBag.MonthlyTrend as List<MonthlyTrendPoint> ?? new();
+    var totalSpent = summary?.TotalSpent ?? 0;
+
+    var catLabels = byCategory.Select(c => c.CategoryName).ToList();
+    var catValues = byCategory.Select(c => c.TotalSpent).ToList();
+    var walletLabels = byWallet.Select(w => w.WalletName).ToList();
+    var walletValues = byWallet.Select(w => w.TotalSpent).ToList();
+    var trendLabels = trend.Select(t => t.Label).ToList();
+    var trendValues = trend.Select(t => t.TotalSpent).ToList();
+    var budgetLabels = budgetStatus.Select(b => b.BudgetName).ToList();
+    var budgetSpent = budgetStatus.Select(b => b.SpentAmount).ToList();
+    var budgetLimits = budgetStatus.Select(b => Math.Max(0, b.LimitAmount - b.CarryOverDebt)).ToList();
+    var yearLabels = yearly?.ByCategory.Select(c => c.CategoryName).ToList() ?? new();
+    var yearValues = yearly?.ByCategory.Select(c => c.TotalSpent).ToList() ?? new();
+
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    var prevMonth = month == 1 ? 12 : month - 1;
+    var prevYear = month == 1 ? year - 1 : year;
+    var nextMonth = month == 12 ? 1 : month + 1;
+    var nextYear = month == 12 ? year + 1 : year;
 }
 
-<div class="page-header">
+<div class="page-header dash-header">
     <div>
-        <h2 class="page-title">📈 Báo cáo @month/@year</h2>
+        <h2 class="page-title">Báo cáo chi tiêu</h2>
+        <p class="page-subtitle">Tháng @month/@year — phân tích trực quan</p>
+    </div>
+    <div class="page-actions report-nav-actions">
+        <a asp-action="Index" asp-route-month="@prevMonth" asp-route-year="@prevYear" class="btn btn-outline-secondary btn-sm">‹ Tháng trước</a>
+        <a asp-action="Index" asp-route-month="@DateTime.Today.Month" asp-route-year="@DateTime.Today.Year" class="btn btn-outline-primary btn-sm">Hôm nay</a>
+        <a asp-action="Index" asp-route-month="@nextMonth" asp-route-year="@nextYear" class="btn btn-outline-secondary btn-sm">Tháng sau ›</a>
     </div>
 </div>
 
-<form method="get" class="row g-2 mb-4 personal-filter-form">
-    <div class="col-4"><input name="month" value="@month" class="form-control" placeholder="Tháng" /></div>
-    <div class="col-4"><input name="year" value="@year" class="form-control" placeholder="Năm" /></div>
-    <div class="col-4"><button class="btn btn-primary w-100">Xem</button></div>
+<form method="get" class="report-filter-bar mb-4">
+    <div class="report-filter-inner">
+        <label class="small text-muted mb-0">Tháng</label>
+        <input name="month" type="number" min="1" max="12" value="@month" class="form-control form-control-sm" />
+        <label class="small text-muted mb-0">Năm</label>
+        <input name="year" type="number" min="2000" max="2100" value="@year" class="form-control form-control-sm" />
+        <button class="btn btn-primary btn-sm">Xem báo cáo</button>
+    </div>
 </form>
 
-<div class="row g-3">
+<div class="row g-3 stats-row dash-stats mb-3">
     <div class="col-md-4">
-        <div class="card p-3 shadow-sm">
-            <div class="text-muted small">Tổng chi tháng</div>
-            <div class="fs-4 fw-bold text-danger">@((summary?.TotalSpent ?? 0).ToString("N0")) đ</div>
+        <div class="dash-stat-card dash-stat-spend">
+            <div class="dash-stat-icon">💸</div>
+            <div class="dash-stat-label">Tổng chi tháng</div>
+            <div class="dash-stat-value">@totalSpent.ToString("N0") <span>đ</span></div>
         </div>
     </div>
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header">Theo danh mục</div>
-            <ul class="list-group list-group-flush">
-                @foreach (var c in byCategory)
+    <div class="col-md-4">
+        <div class="dash-stat-card dash-stat-count">
+            <div class="dash-stat-icon">🧾</div>
+            <div class="dash-stat-label">Số khoản chi</div>
+            <div class="dash-stat-value">@(summary?.ExpenseCount ?? 0)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="dash-stat-card dash-stat-avg">
+            <div class="dash-stat-icon">🏷️</div>
+            <div class="dash-stat-label">Danh mục đã chi</div>
+            <div class="dash-stat-value">@byCategory.Count</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Biểu đồ tròn theo danh mục</h5>
+                    <p class="chart-card-sub">Tỷ trọng chi tiêu tháng @month/@year</p>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!byCategory.Any())
                 {
-                    <li class="list-group-item d-flex justify-content-between"><span>@c.CategoryName</span><strong>@c.TotalSpent.ToString("N0")</strong></li>
+                    <p class="empty-state mb-0">Chưa có dữ liệu danh mục.</p>
                 }
-            </ul>
+                else
+                {
+                    <div class="chart-canvas-wrap chart-donut-wrap">
+                        <canvas id="reportCategoryDonut"></canvas>
+                    </div>
+                    <div id="reportCategoryLegend" class="chart-legend mt-3"></div>
+                }
+            </div>
         </div>
     </div>
+    <div class="col-lg-6">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Biểu đồ tròn theo ví</h5>
+                    <p class="chart-card-sub">Tiền ra từ từng ví</p>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!byWallet.Any())
+                {
+                    <p class="empty-state mb-0">Chưa có dữ liệu ví.</p>
+                }
+                else
+                {
+                    <div class="chart-canvas-wrap chart-donut-wrap">
+                        <canvas id="reportWalletDonut"></canvas>
+                    </div>
+                    <div id="reportWalletLegend" class="chart-legend mt-3"></div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Xu hướng 6 tháng gần nhất</h5>
+                    <p class="chart-card-sub">Đường cong chi tiêu</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-canvas-wrap chart-line-wrap">
+                    <canvas id="reportTrendLine"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card chart-card h-100">
+            <div class="chart-card-head">
+                <div>
+                    <h5 class="chart-card-title">Top danh mục (cột ngang)</h5>
+                    <p class="chart-card-sub">So sánh số tiền</p>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!byCategory.Any())
+                {
+                    <p class="empty-state mb-0">Chưa có dữ liệu.</p>
+                }
+                else
+                {
+                    <div class="chart-canvas-wrap chart-bar-wrap">
+                        <canvas id="reportCategoryBars"></canvas>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (budgetStatus.Any())
+{
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <div class="card chart-card">
+                <div class="chart-card-head">
+                    <div>
+                        <h5 class="chart-card-title">Budget: đã chi vs hạn mức</h5>
+                        <p class="chart-card-sub">Theo dõi vượt ngân sách</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-canvas-wrap chart-bar-wrap chart-bar-tall">
+                        <canvas id="reportBudgetBars"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-3">
     <div class="col-12">
         <div class="card shadow-sm budget-usage-card">
             <div class="card-body">
@@ -51,18 +200,104 @@
             </div>
         </div>
     </div>
-    @if (yearly != null)
-    {
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header">Năm @yearly.Year — Tổng @yearly.TotalSpent.ToString("N0") đ</div>
-                <ul class="list-group list-group-flush">
-                    @foreach (var c in yearly.ByCategory)
+</div>
+
+@if (yearly != null)
+{
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card chart-card h-100">
+                <div class="chart-card-head">
+                    <div>
+                        <h5 class="chart-card-title">Cả năm @yearly.Year</h5>
+                        <p class="chart-card-sub">Tổng @yearly.TotalSpent.ToString("N0") đ</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (!yearly.ByCategory.Any())
                     {
-                        <li class="list-group-item d-flex justify-content-between"><span>@c.CategoryName</span><strong>@c.TotalSpent.ToString("N0")</strong></li>
+                        <p class="empty-state mb-0">Chưa có dữ liệu năm.</p>
                     }
-                </ul>
+                    else
+                    {
+                        <div class="chart-canvas-wrap chart-donut-wrap">
+                            <canvas id="reportYearDonut"></canvas>
+                        </div>
+                        <div id="reportYearLegend" class="chart-legend mt-3"></div>
+                    }
+                </div>
             </div>
         </div>
-    }
-</div>
+        <div class="col-lg-7">
+            <div class="card chart-card h-100">
+                <div class="chart-card-head">
+                    <div>
+                        <h5 class="chart-card-title">Chi tiết danh mục năm @yearly.Year</h5>
+                        <p class="chart-card-sub">Bảng số liệu</p>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover report-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Danh mục</th>
+                                    <th class="text-end">Số khoản</th>
+                                    <th class="text-end">Tổng chi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var c in yearly.ByCategory)
+                            {
+                                <tr>
+                                    <td>@c.CategoryName</td>
+                                    <td class="text-end">@c.ExpenseCount</td>
+                                    <td class="text-end fw-semibold">@c.TotalSpent.ToString("N0") đ</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/personal-charts.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const catLabels = @Html.Raw(JsonSerializer.Serialize(catLabels, jsonOpts));
+            const catValues = @Html.Raw(JsonSerializer.Serialize(catValues, jsonOpts));
+            const walletLabels = @Html.Raw(JsonSerializer.Serialize(walletLabels, jsonOpts));
+            const walletValues = @Html.Raw(JsonSerializer.Serialize(walletValues, jsonOpts));
+            const trendLabels = @Html.Raw(JsonSerializer.Serialize(trendLabels, jsonOpts));
+            const trendValues = @Html.Raw(JsonSerializer.Serialize(trendValues, jsonOpts));
+            const budgetLabels = @Html.Raw(JsonSerializer.Serialize(budgetLabels, jsonOpts));
+            const budgetSpent = @Html.Raw(JsonSerializer.Serialize(budgetSpent, jsonOpts));
+            const budgetLimits = @Html.Raw(JsonSerializer.Serialize(budgetLimits, jsonOpts));
+            const yearLabels = @Html.Raw(JsonSerializer.Serialize(yearLabels, jsonOpts));
+            const yearValues = @Html.Raw(JsonSerializer.Serialize(yearValues, jsonOpts));
+
+            if (catLabels.length) {
+                FinanceCharts.createDonut('reportCategoryDonut', catLabels, catValues);
+                FinanceCharts.renderLegend('reportCategoryLegend', catLabels, catValues);
+                FinanceCharts.createBar('reportCategoryBars', catLabels.slice(0, 6), catValues.slice(0, 6), true);
+            }
+            if (walletLabels.length) {
+                FinanceCharts.createDonut('reportWalletDonut', walletLabels, walletValues);
+                FinanceCharts.renderLegend('reportWalletLegend', walletLabels, walletValues);
+            }
+            FinanceCharts.createTrend('reportTrendLine', trendLabels, trendValues);
+            if (budgetLabels.length) {
+                FinanceCharts.createBudgetCompare('reportBudgetBars', budgetLabels, budgetSpent, budgetLimits);
+            }
+            if (yearLabels.length) {
+                FinanceCharts.createDonut('reportYearDonut', yearLabels, yearValues);
+                FinanceCharts.renderLegend('reportYearLegend', yearLabels, yearValues);
+            }
+        })();
+    </script>
+}

@@ -36,6 +36,11 @@ builder.Services.AddScoped<IPersonalExpenseService, PersonalExpenseService>();
 builder.Services.AddScoped<IPersonalReportService, PersonalReportService>();
 builder.Services.AddScoped<IPersonalNotificationService, PersonalNotificationService>();
 builder.Services.AddScoped<IPersonalNotificationQueryService, PersonalNotificationQueryService>();
+builder.Services.AddScoped<IReceiptOcrService, ReceiptOcrService>();
+builder.Services.AddHttpClient("GeminiOcr", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
 builder.Services.AddScoped<IStaffExpenseService, StaffExpenseService>();
 builder.Services.AddScoped<IStaffCategoryService, StaffCategoryService>();
 builder.Services.AddScoped<IStaffAccountService, StaffAccountService>();

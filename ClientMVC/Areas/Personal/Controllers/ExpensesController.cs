@@ -77,6 +77,21 @@ namespace ClientMVC.Areas.Personal.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [RequestSizeLimit(10 * 1024 * 1024)]
+        public async Task<IActionResult> ScanReceipt(IFormFile? file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest(new { message = "Vui lòng chọn ảnh hóa đơn." });
+
+            var (ok, data, error) = await _api.ScanReceiptAsync(file);
+            if (!ok)
+                return BadRequest(new { message = error ?? "Quét hóa đơn thất bại." });
+
+            return Json(data);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ExpenseFormModel model)
         {
             if (!ModelState.IsValid)

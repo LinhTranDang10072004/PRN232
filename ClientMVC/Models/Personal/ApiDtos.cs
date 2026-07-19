@@ -103,6 +103,14 @@ namespace ClientMVC.Models.Personal
         public int ExpenseCount { get; set; }
     }
 
+    public class WalletReportDto
+    {
+        public int WalletId { get; set; }
+        public string WalletName { get; set; } = null!;
+        public decimal TotalSpent { get; set; }
+        public int ExpenseCount { get; set; }
+    }
+
     public class BudgetStatusDto
     {
         public int BudgetId { get; set; }
@@ -188,5 +196,18 @@ namespace ClientMVC.Models.Personal
         public int BudgetCount { get; set; }
         public string? Notes { get; set; }
         public string Status { get; set; } = null!;
+    }
+
+    public class ReceiptOcrDto
+    {
+        public bool Success { get; set; }
+        public string? Message { get; set; }
+        public string? Title { get; set; }
+        public string? Description { get; set; }
+        public decimal? Amount { get; set; }
+        public DateTime? ExpenseDate { get; set; }
+        public string? Merchant { get; set; }
+        public string? SuggestedCategory { get; set; }
+        public string? RawText { get; set; }
     }
 }

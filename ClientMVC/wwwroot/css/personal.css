@@ -359,6 +359,318 @@ body.personal-app .expense-month-budget-item:last-child {
     padding-bottom: 0;
 }
 
+/* --- Receipt OCR panel --- */
+body.personal-app .expense-ocr-panel {
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef6ff 100%);
+}
+
+body.personal-app .expense-ocr-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gray-800);
+}
+
+body.personal-app .expense-ocr-dropzone {
+    position: relative;
+    min-height: 160px;
+    border: 2px dashed var(--gray-300);
+    border-radius: 12px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+body.personal-app .expense-ocr-dropzone.is-dragover {
+    border-color: var(--blue-600);
+    background: var(--blue-50);
+}
+
+body.personal-app .expense-ocr-placeholder {
+    text-align: center;
+    padding: 1.25rem;
+    pointer-events: none;
+}
+
+body.personal-app .expense-ocr-icon {
+    font-size: 1.75rem;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+}
+
+body.personal-app .expense-ocr-preview-wrap {
+    position: relative;
+    width: 100%;
+    height: 200px;
+}
+
+body.personal-app .expense-ocr-preview-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #0f172a0a;
+}
+
+body.personal-app .expense-ocr-clear {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    line-height: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+body.personal-app .expense-ocr-video {
+    width: 100%;
+    max-height: 360px;
+    border-radius: 8px;
+    background: #111;
+}
+
+body.personal-app .expense-ocr-raw {
+    max-height: 72px;
+    overflow: auto;
+    padding: 0.5rem 0.65rem;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 8px;
+}
+
+/* --- Dashboard / Reports charts --- */
+body.personal-app .dash-header {
+    align-items: flex-start;
+}
+
+body.personal-app .dash-stat-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 1.1rem 1.15rem 1.15rem;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-sm);
+    height: 100%;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.personal-app .dash-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+body.personal-app .dash-stat-card::after {
+    content: "";
+    position: absolute;
+    inset: auto -20% -40% auto;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    opacity: 0.12;
+    pointer-events: none;
+}
+
+body.personal-app .dash-stat-spend::after { background: #dc2626; }
+body.personal-app .dash-stat-count::after { background: #2563eb; }
+body.personal-app .dash-stat-avg::after { background: #059669; }
+body.personal-app .dash-stat-ok::after { background: #059669; }
+body.personal-app .dash-stat-warn::after { background: #d97706; }
+
+body.personal-app .dash-stat-icon {
+    font-size: 1.25rem;
+    margin-bottom: 0.35rem;
+}
+
+body.personal-app .dash-stat-label {
+    font-size: 0.78rem;
+    color: var(--gray-500);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+body.personal-app .dash-stat-value {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--gray-900);
+    line-height: 1.25;
+    margin-top: 0.15rem;
+}
+
+body.personal-app .dash-stat-value span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--gray-500);
+}
+
+body.personal-app .dash-stat-spend .dash-stat-value { color: #dc2626; }
+body.personal-app .dash-stat-warn .dash-stat-value { color: #d97706; }
+body.personal-app .dash-stat-ok .dash-stat-value { color: #059669; }
+
+body.personal-app .chart-card {
+    border: 1px solid var(--gray-200);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    background: #fff;
+    overflow: hidden;
+}
+
+body.personal-app .chart-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1.1rem 1.25rem 0;
+}
+
+body.personal-app .chart-card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin: 0;
+}
+
+body.personal-app .chart-card-sub {
+    font-size: 0.8rem;
+    color: var(--gray-500);
+    margin: 0.15rem 0 0;
+}
+
+body.personal-app .chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+}
+
+body.personal-app .chart-donut-wrap {
+    height: 240px;
+    max-width: 280px;
+    margin: 0 auto;
+}
+
+body.personal-app .chart-line-wrap {
+    height: 260px;
+}
+
+body.personal-app .chart-bar-wrap {
+    height: 260px;
+}
+
+body.personal-app .chart-bar-tall {
+    height: 320px;
+}
+
+body.personal-app .chart-center-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    padding-bottom: 0.25rem;
+}
+
+body.personal-app .chart-center-value {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--gray-900);
+    line-height: 1.2;
+}
+
+body.personal-app .chart-center-sub {
+    font-size: 0.7rem;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+}
+
+body.personal-app .chart-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+body.personal-app .chart-legend-item {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    gap: 0.55rem;
+    align-items: center;
+    font-size: 0.82rem;
+}
+
+body.personal-app .chart-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+body.personal-app .chart-legend-name {
+    color: var(--gray-700);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.personal-app .chart-legend-meta {
+    color: var(--gray-500);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+body.personal-app .report-filter-bar {
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    box-shadow: var(--shadow-sm);
+}
+
+body.personal-app .report-filter-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+body.personal-app .report-filter-inner .form-control {
+    width: 90px;
+}
+
+body.personal-app .report-table thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--gray-500);
+    background: var(--gray-50);
+    border-bottom: 1px solid var(--gray-200);
+}
+
+body.personal-app .report-table td {
+    vertical-align: middle;
+}
+
+@media (max-width: 768px) {
+    body.personal-app .dash-stat-value {
+        font-size: 1.2rem;
+    }
+
+    body.personal-app .chart-donut-wrap {
+        height: 210px;
+    }
+
+    body.personal-app .chart-line-wrap,
+    body.personal-app .chart-bar-wrap {
+        height: 220px;
+    }
+}
+
 body.personal-app .personal-form-card .form-label {
     font-weight: 600;
     color: var(--gray-700);

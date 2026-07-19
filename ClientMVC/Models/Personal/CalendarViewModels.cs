@@ -31,6 +31,18 @@ namespace ClientMVC.Models.Personal
         public MonthlySummaryDto? Summary { get; set; }
         public List<BudgetStatusDto> Budgets { get; set; } = new();
         public List<CategoryReportDto> TopCategories { get; set; } = new();
+        public List<CategoryReportDto> Categories { get; set; } = new();
+        public List<WalletReportDto> Wallets { get; set; } = new();
+        public List<MonthlyTrendPoint> MonthlyTrend { get; set; } = new();
         public int UnreadNotifications { get; set; }
+    }
+
+    public class MonthlyTrendPoint
+    {
+        public int Month { get; set; }
+        public int Year { get; set; }
+        public string Label { get; set; } = null!;
+        public decimal TotalSpent { get; set; }
+        public int ExpenseCount { get; set; }
     }
 }
