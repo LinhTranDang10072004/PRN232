@@ -47,7 +47,7 @@ namespace ExpenseManagementAPI.Services.Implement
             if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Contains("YOUR_", StringComparison.OrdinalIgnoreCase))
                 return (false, null, "Chưa cấu hình ReceiptOcr:ApiKey (Gemini). Thêm key vào appsettings hoặc User Secrets.");
 
-            var model = _configuration["ReceiptOcr:Model"] ?? "gemini-2.0-flash";
+            var model = _configuration["ReceiptOcr:Model"] ?? "gemini-3-flash-preview";
             var mime = NormalizeMime(contentType, fileName);
             var base64 = Convert.ToBase64String(ms.ToArray());
 
